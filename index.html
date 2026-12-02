@@ -628,7 +628,8 @@
         .pace-btn:focus-visible { outline: 3px solid var(--blue-base); outline-offset: 2px; }
         .band-line { color: var(--text-secondary); font-size: 14px; margin-bottom: 4px; }
         .level-code { font-size: 18px; font-weight: 700; letter-spacing: 0.01em; }
-        .layer-note { color: var(--text-muted); font-size: 13px; margin-top: 10px; line-height: 1.5; }
+        .layer-note { list-style: none; color: var(--text-secondary); font-size: 14px; margin-top: 12px; line-height: 1.6; }
+        .layer-note li { padding: 2px 0; }
         .band-warn { margin-top: 10px; color: var(--red-darker); font-weight: 600; font-size: 14px; }
         .band-table-wrap { overflow-x: auto; }
         .band-table { width: 100%; border-collapse: collapse; font-size: 15px; }
@@ -688,7 +689,8 @@
         // in the wardrobe project. Rules:
         //   - Band = feels-like °C (Open-Meteo apparent temperature), steady walk
         //   - One sublayer per layer (never two 2.x pieces together)
-        //   - (3.xv) = vest, ≈ 2–3 °C warmer: add for stops, drop when brisk
+        //   - (3.xv) = vest, ≈ 2–3 °C warmer: add for stops. Brisk: vest instead of jacket
+        //   - Slow or stopped below −10: + 7 belay jacket over everything
         //   - Brisk: one band warmer. Long stops: one band colder
         //   - Rain or wet snow: outer becomes 6.2
         // ============================================
@@ -1050,7 +1052,7 @@
                         ${PACES.map(p => `<button type="button" class="pace-btn" data-pace="${p.id}" aria-pressed="${p.id === pace}">${p.label}</button>`).join('')}
                     </div>
                     ${layersBlock(currentTemp)}
-                    <p class="layer-note">(v) vest ≈ 2–3 °C warmer: add for stops, drop when brisk · Long stops: one band colder · Rain or wet snow: outer becomes 6.2</p>
+                    <ul class="layer-note"><li>(v) vest: ≈ 2–3 °C warmer, add for stops</li><li>Brisk: vest instead of jacket</li><li>Slow or stopped below −10: + 7 belay jacket over everything</li><li>Rain: outer becomes 6.2</li></ul>
                 </div>
 
                 <div class="section">
@@ -1108,6 +1110,7 @@
                             </tbody>
                         </table>
                     </div>
+                    <ul class="layer-note"><li>(v) vest: ≈ 2–3 °C warmer, add for stops</li><li>Brisk: vest instead of jacket</li><li>Slow or stopped below −10: + 7 belay jacket over everything</li><li>Rain: outer becomes 6.2</li></ul>
                 </div>
 
                 <div class="section">
