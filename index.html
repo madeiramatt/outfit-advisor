@@ -4,7 +4,7 @@
     <!-- Character encoding and viewport configuration for responsive design -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Brantford Weather Outfit Advisor V2</title>
+    <title>Brantford Weather Outfit Advisor V3</title>
 
     <!-- ============================================
          STYLES
@@ -615,6 +615,26 @@
             box-shadow: var(--shadow-medium);
             border-left: 4px solid var(--red-base);  /* Red accent stripe */
         }
+        /* ============================================
+           V3: PACE SELECTOR, BAND LINE, BAND TABLE
+           ============================================ */
+        .pace { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 16px; }
+        .pace-btn {
+            font: inherit; font-size: 14px; font-weight: 600;
+            min-height: 44px; padding: 0 16px; border-radius: 8px; cursor: pointer;
+            border: 1.5px solid var(--blue-base); background: transparent; color: var(--text-primary);
+        }
+        .pace-btn[aria-pressed="true"] { background: var(--blue-base); color: #fff; }
+        .pace-btn:focus-visible { outline: 3px solid var(--blue-base); outline-offset: 2px; }
+        .band-line { color: var(--text-secondary); font-size: 14px; margin-bottom: 4px; }
+        .level-code { font-size: 18px; font-weight: 700; letter-spacing: 0.01em; }
+        .layer-note { color: var(--text-muted); font-size: 13px; margin-top: 10px; line-height: 1.5; }
+        .band-warn { margin-top: 10px; color: var(--red-darker); font-weight: 600; font-size: 14px; }
+        .band-table-wrap { overflow-x: auto; }
+        .band-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+        .band-table th, .band-table td { text-align: left; padding: 9px 10px; border-bottom: 1px solid rgba(0,0,0,0.08); white-space: nowrap; }
+        .band-table th { color: var(--text-secondary); font-weight: 600; font-size: 13px; }
+        .band-table tr.on td { background: var(--blue-light); color: var(--blue-darker); font-weight: 700; }
     </style>
 </head>
 <body>
@@ -662,59 +682,80 @@
         const FORECAST_HOURS = [0, 1, 4, 6, 8]; // Hours from now to display in forecast cards
 
         // ============================================
-        // ECWCS LAYERING SYSTEM
-        // Extended Cold Weather Clothing System layers
-        // Defines clothing recommendations based on temperature
+        // V3 LAYERING SYSTEM
+        // Personal layer.sublayer system (modified ECWCS). Source of truth:
+        // "temperature band layering.md" and "personal wardrobe layering system.md"
+        // in the wardrobe project. Rules:
+        //   - Band = feels-like °C (Open-Meteo apparent temperature), steady walk
+        //   - One sublayer per layer (never two 2.x pieces together)
+        //   - (3.xv) = vest: add for stops, drop when brisk (about half a band)
+        //   - Brisk: one band warmer. Long stops: one band colder
+        //   - Rain or wet snow: outer becomes 6.2
         // ============================================
-        const ECWCS_LAYERS = {
-            0: {
-                upper: "Moisture-wicking t-shirt",
-                lower: "Moisture-wicking boxers",
-                pants: "Shorts OR Light-weight pants, 120-180 GSM"
-            },
-            1: {
-                upper: "Lightweight wicking long upper",
-                lower: "Lightweight wicking long lower",
-                pants: "Medium-weight pants, 180-250 GSM"
-            },
-            2: {
-                upper: "Insulation Vest OR Mid-weight waffle knit polyester, long sleeve",
-                lower: "Mid-weight waffle knit polyester, long pants",
-                pants: "Soft shell pants, 250-350 GSM"
-            },
-            3: {
-                upper: "High-loft insulation sweater",
-                pants: "Insulated Soft shell pants"
-            },
-            4: {
-                upper: "Wind jacket (nylon)",
-                lower: "Wind pants (nylon)"
-            },
-            5: {
-                upper: "Soft shell",
-                lower: "Soft shell"
-            },
-            6: {
-                upper: "Hard shell jacket. Water proof.",
-                lower: "Hard shell pants. Water proof."
-            },
-            7: {
-                upper: "Extreme cold parka",
-                lower: "Extreme cold pants"
-            }
-        };
+        const LEVELS = [
+            { id: '1', name: 'Base', note: 'T-shirt, underwear, socks, sneakers', subs: [
+                ['1.1', 'Light pants, under ~200 gsm: seersucker, jersey, linen, shorts'],
+                ['1.2', 'Mid pants, ~200–300 gsm: chinos, twill'],
+                ['1.3', 'Heavy pants, over ~300 gsm, no weather finish: denim, canvas, wool trousers']
+            ]},
+            { id: '2', name: 'Warm base', note: 'Next to skin: long sleeve shirt, long underwear, wool socks', subs: [
+                ['2.1', '~150 gsm thin merino or polyester knit; liner gloves, neck gaiter, light wool socks'],
+                ['2.2', '~200–260 gsm waffle or grid knit; thin beanie, balaclava, midweight wool socks']
+            ]},
+            { id: '3', name: 'Insulation', note: 'Over 1 or 2. "v" = vest version: core only, about half a band', subs: [
+                ['3.1', 'Light: thin fleece, thin vest, merino mesh'],
+                ['3.2', 'Mid: Gen 3 midweight fleece, wool vest, hoodie, thick toque, insulated gloves'],
+                ['3.3', 'Heavy: wool sweater, heavy cushioned wool socks']
+            ]},
+            { id: '4', name: 'Wind', note: 'Over 1, 2 or 3: windproof gloves, beanie or hood', subs: [
+                ['4.1', 'Wind shirt, thin single-layer shell, thin wind vest'],
+                ['4.2', 'Windbreaker with mesh lining']
+            ]},
+            { id: '5', name: 'Softshell', note: 'Over 2 or 3. Defined by function (wind resistant, DWR), not weight', subs: [
+                ['5.1', 'Light, ~185 gsm stretch woven'],
+                ['5.2', 'Mid, ~275 gsm double weave or bonded'],
+                ['5.3', 'Insulated, fleece or wool lined']
+            ]},
+            { id: '6', name: 'Hardshell', note: 'Over 2, 3 or 5. Waterproof: overmitts, rain hat, waterproof boots', subs: [
+                ['6.1', 'Poncho'],
+                ['6.2', 'Hardshell jacket and pants (PTFE or similar)']
+            ]},
+            { id: '7', name: 'Polar', note: 'Over 3 or 5', subs: [
+                ['7', 'Parka, puff pants, puff vest, pac boots, expedition mitts, trapper hat']
+            ]}
+        ];
 
-        /* this table needs to be shown at the very bottom of the screen:
-        Pant Type                 |  Typical GSM Range  |  Equivalent oz/yd²  |  Characteristics                                                                                                  
-        --------------------------+---------------------+---------------------+-------------------------------------------------------------------------------------------------------------------
-        Lightweight hiking pants  |  120–180 GSM        |  ~3.5–5.5 oz/yd²    |  Thin, quick-drying, ideal for warm climates; made mostly from nylon or polyester blends with spandex for stretch.
-        Midweight hiking pants    |  180–250 GSM        |  ~5.5–7.5 oz/yd²    |  Versatile balance of durability and comfort; good for all-season trekking.                                       
-        Heavyweight hiking pants  |  250–350 GSM        |  ~7.5–10.5 oz/yd²   |  Thicker softshell or canvas-style pants; designed for alpine or cold-weather hiking.                             
-        Standard denim jeans      |  400–510 GSM        |  ~12–15 oz/yd²      |  Substantially denser cotton twill; built for durability, not breathability or packability.                       
-        Heavy denim jeans         |  600–800+ GSM       |  ~18–24 oz/yd²      |  Very rigid and heavy; mostly for enthusiasts or workwear.                                                        
-        */
-        
-        // ============================================
+        // 5 °C feels-like bands, steady walk. lo < temp <= hi
+        const BANDS = [
+            { lo: 25,  hi: 30,  top: '1',                bottom: '1.1' },
+            { lo: 20,  hi: 25,  top: '1',                bottom: '1.1' },
+            { lo: 15,  hi: 20,  top: '1 + 4.1',          bottom: '1.2' },
+            { lo: 10,  hi: 15,  top: '2.1 (3.1v) + 4.1', bottom: '1.2' },
+            { lo: 5,   hi: 10,  top: '2.1 (3.1v) + 4.2', bottom: '5.1' },
+            { lo: 0,   hi: 5,   top: '2.1 (3.2v) + 5.2', bottom: '2.1 + 5.2' },
+            { lo: -5,  hi: 0,   top: '2.2 (3.2v) + 5.2', bottom: '2.1 + 5.2' },
+            { lo: -10, hi: -5,  top: '2.2 + 3.1 + 5.2',  bottom: '2.2 + 5.2' },
+            { lo: -15, hi: -10, top: '2.2 + 3.2 + 5.2',  bottom: '2.2 + 5.3' },
+            { lo: -20, hi: -15, top: '2.2 + 3.3 + 5.2',  bottom: '2.2 + 5.3' },
+            { lo: -25, hi: -20, top: '2.2 + 3.2 + 7',    bottom: '2.2 + 5.3' },
+            { lo: -30, hi: -25, top: '2.2 + 3.3 + 7',    bottom: '2.2 + 7' }
+        ];
+
+        // Pace shifts the band: brisk dresses one band warmer, stops one band colder
+        const PACES = [
+            { id: -1, label: 'Stroll or stops', note: 'Stroll or stops: one band colder' },
+            { id: 0,  label: 'Steady walk',     note: 'Steady walk' },
+            { id: 1,  label: 'Brisk or hills',  note: 'Brisk: one band warmer' }
+        ];
+        const BAND_STEP = 5;
+        let pace = 0;
+        let lastData = null;
+        try {
+            const saved = parseInt(localStorage.getItem('oa-pace'), 10);
+            if ([-1, 0, 1].includes(saved)) pace = saved;
+        } catch (e) { /* storage unavailable */ }
+
+                // ============================================
         // WEATHER DATA FUNCTIONS
         // API integration and data processing
         // ============================================
@@ -750,79 +791,42 @@
             return { temp: apparentTemp + sunAdjustment, sunAdjustment };
         }
 
+        /** Formats a band edge with sign and a true minus */
+        function fmtTemp(n) {
+            return n > 0 ? '+' + n : n < 0 ? '−' + Math.abs(n) : '0';
+        }
+
         /**
-         * Determines appropriate ECWCS clothing layers for given temperature
-         * Uses temperature ranges to recommend layering strategy
+         * Finds the feels-like band for a temperature, after the pace shift
          * @param {number} apparentTemp - Apparent temperature in °C
-         * @returns {Array<number>} Array of layer numbers to wear
+         * @returns {Object} band, the temperature used, and any out-of-range warning
          */
-        function getLayersForTemp(apparentTemp) {
-            let upper = [];
-            let lower = [];
-            let pants = [];
-            
-            // Base layer recommended above freezing
-            if (apparentTemp > 0) {
-                upper.push(0);
-                lower.push(0);
+        function getBand(apparentTemp) {
+            const t = apparentTemp + BAND_STEP * pace;
+            let band = BANDS.find(b => t > b.lo && t <= b.hi);
+            let warn = '';
+            if (!band && t > BANDS[0].hi) {
+                band = BANDS[0];
+                warn = 'Hotter than the bands cover. Cut pace and time; humidex over 40 means cut activity.';
+            } else if (!band) {
+                band = BANDS[BANDS.length - 1];
+                if (t < band.lo) warn = 'Colder than the bands cover. No bare skin; limit time outside.';
             }
+            return { band, t, warn, range: `${fmtTemp(band.lo)} to ${fmtTemp(band.hi)} °C` };
+        }
 
-
-
-            //////////////////////////////////////////////////////////////////////////////////////////////////
-            // Temperature-based layering recommendations
-            // needs: accessories, shoe types, sun hat, toque, 1 or 2 glove layers, balaclava, sunglasses, etc
-            if (apparentTemp <= 30 && apparentTemp > 20) {
-                // Hot: No additional layers
-                pants.push(0);
-            } else if (apparentTemp <= 20 && apparentTemp > 15) {
-                // Warm: No additional layers
-                upper.push(4);
-                pants.push(0);
-            } else if (apparentTemp <= 15 && apparentTemp > 10) {
-                // Cool: Light insulation on top
-                upper.push(3);  // Option: base layer + high-loft insulation
-                // OR upper.push(1, 2);  // Alternate: lightweight thermal + mid-weight
-                pants.push(1);
-            } else if (apparentTemp <= 10 && apparentTemp > 5) {
-                // Cold: Insulation on top, optional on bottom
-                upper.push(3);  // Option: base + high-loft
-                // OR upper.push(1, 4);  // Alternate: thermal + wind shell
-                pants.push(2);
-            } else if (apparentTemp <= 5 && apparentTemp > 0) {
-                // Very cold: Multiple layers top, fewer bottom
-                // OCT 25 onwards, still testing
-                upper.push(2, 4);  // Option: base + mid-weight + wind shell
-                // OR upper.push(1, 2, 6);  // Alternate: thermal + mid-weight + hard shell
-                pants.push(2);
-            } else if (apparentTemp <= 0 && apparentTemp > -5) {
-                // Very cold: Multiple layers top, fewer bottom
-                upper.push(0, 3, 4);  // Option: base + high-loft + wind shell
-                // OR upper.push(1, 2, 6);  // Alternate: thermal + mid-weight + hard shell
-                pants.push(2);
-            } else if (apparentTemp <= -5 && apparentTemp > -10) {
-                // Very cold: Multiple layers top, fewer bottom
-                upper.push(0, 1, 2, 4);
-                lower.push(0, 1);
-                pants.push(2);
-            } else if (apparentTemp <= -10 && apparentTemp > -15) {
-                // Extreme cold: Full layering, slightly less insulation bottom
-                upper.push(0, 1, 3, 4);
-                lower.push(0, 2, 4);
-                pants.push(2);
-            } else if (apparentTemp <= -15 && apparentTemp > -20) {
-                // Extreme cold: Full layering, slightly less insulation bottom
-                upper.push(1, 2, 3, 6, 7);
-                lower.push(1, 2, 3, 6);
-                pants.push(3);
-            } else if (apparentTemp <= -20) {
-                // Severe cold: Maximum protection both
-                upper.push(2, 3, 6, 7);
-                lower.push(2, 3, 6, 7);
-                pants.push(3);
-            }
-
-            return { upper, lower, pants };
+        /** HTML for a band recommendation: top and bottom levels */
+        function layersBlock(apparentTemp) {
+            const r = getBand(apparentTemp);
+            const paceNote = PACES.find(p => p.id === pace).note;
+            return `
+                <p class="band-line">Feels like <strong>${apparentTemp.toFixed(0)}°C</strong> · ${paceNote} · dress for <strong>${r.range}</strong></p>
+                <ul class="layers-list">
+                    <li><strong>Top:</strong> <span class="level-code">${r.band.top}</span></li>
+                    <li><strong>Bottom:</strong> <span class="level-code">${r.band.bottom}</span></li>
+                </ul>
+                ${r.warn ? `<div class="band-warn">${r.warn}</div>` : ''}
+            `;
         }
 
         /**
@@ -840,14 +844,14 @@
                 return {
                     intensity: 'light',
                     label: 'Light',
-                    items: ['Poncho, Rain jacket or umbrella']
+                    items: ['6.1 poncho, or umbrella']
                 };
             } else {
                 // Moderate to heavy rain - comprehensive protection
                 return {
                     intensity: 'heavy',
                     label: 'Moderate/Heavy',
-                    items: ['Jacket / Poncho', 'Rain pants', 'Waterproof footwear']
+                    items: ['6.2 jacket and pants (outer becomes 6.2)', 'Waterproof footwear']
                 };
             }
         }
@@ -909,6 +913,7 @@
          * @param {Object} data - Weather data from Open-Meteo API
          */
         function renderApp(data) {
+            lastData = data;
             const now = new Date();
             const currentHour = now.getHours();
 
@@ -966,11 +971,9 @@
 
             // Use current temperature for clothing recommendations
             const currentTemp = next8HoursData[0].apparentTemp;
-            const coldestLayers = getLayersForTemp(currentTemp);
 
-            // Use coldest apparent temperature across 8-hour window for worst-case layers
+            // Coldest apparent temperature across the 8-hour window for worst-case layers
             const coldestTemp = Math.min(...next8HoursData.map(h => h.apparentTemp));
-            const worstCaseLayers = getLayersForTemp(coldestTemp);
 
             // Find maximum UV index during daytime hours
             const maxUV = Math.max(...next8HoursData.filter(h => h.isDay).map(h => h.uvIndex));
@@ -1043,30 +1046,11 @@
 
                 <div class="section">
                     <h2 class="section-title">Current Temperature Layers</h2>
-                    <p style="color: var(--text-secondary); margin-bottom: 15px; font-size: 14px;">
-                        Based on current temperature: <strong>${currentTemp.toFixed(0)}°C</strong>
-                    </p>
-                    ${coldestLayers.upper.length > 0 ? `
-                        <h3 style="color: var(--text-primary); font-size: 16px; font-weight: 600; margin-bottom: 10px; margin-top: 20px;">Upper Body</h3>
-                        <ul class="layers-list">
-                            ${coldestLayers.upper.map(l => `<li>${ECWCS_LAYERS[l].upper}</li>`).join('')}
-                        </ul>
-                    ` : ''}
-                    ${coldestLayers.lower.length > 0 ? `
-                        <h3 style="color: var(--text-primary); font-size: 16px; font-weight: 600; margin-bottom: 10px; margin-top: 20px;">Lower Body (under pants)</h3>
-                        <ul class="layers-list">
-                            ${coldestLayers.lower.map(l => `<li>${ECWCS_LAYERS[l].lower}</li>`).join('')}
-                        </ul>
-                    ` : ''}
-                    ${coldestLayers.pants.length > 0 ? `
-                        <h3 style="color: var(--text-primary); font-size: 16px; font-weight: 600; margin-bottom: 10px; margin-top: 20px;">Pants</h3>
-                        <ul class="layers-list">
-                            ${coldestLayers.pants.map(l => ECWCS_LAYERS[l].pants ? `<li>${ECWCS_LAYERS[l].pants}</li>` : '').join('')}
-                        </ul>
-                    ` : ''}
-                    ${coldestLayers.upper.length === 0 && coldestLayers.lower.length === 0 && coldestLayers.pants.length === 0 ? `
-                        <div class="no-additional">No additional layers needed - enjoy the warm weather!</div>
-                    ` : ''}
+                    <div class="pace" role="group" aria-label="Pace">
+                        ${PACES.map(p => `<button type="button" class="pace-btn" data-pace="${p.id}" aria-pressed="${p.id === pace}">${p.label}</button>`).join('')}
+                    </div>
+                    ${layersBlock(currentTemp)}
+                    <p class="layer-note">(v) vest: add for stops, drop when brisk · Long stops: one band colder · Rain or wet snow: outer becomes 6.2</p>
                 </div>
 
                 <div class="section">
@@ -1074,27 +1058,7 @@
                     <p style="color: var(--text-secondary); margin-bottom: 15px; font-size: 14px;">
                         Worst-case layering if staying outside for the entire 8-hour period (coldest: <strong>${coldestTemp.toFixed(0)}°C</strong>)
                     </p>
-                    ${worstCaseLayers.upper.length > 0 ? `
-                        <h3 style="color: var(--text-primary); font-size: 16px; font-weight: 600; margin-bottom: 10px; margin-top: 20px;">Upper Body</h3>
-                        <ul class="layers-list">
-                            ${worstCaseLayers.upper.map(l => `<li>${ECWCS_LAYERS[l].upper}</li>`).join('')}
-                        </ul>
-                    ` : ''}
-                    ${worstCaseLayers.lower.length > 0 ? `
-                        <h3 style="color: var(--text-primary); font-size: 16px; font-weight: 600; margin-bottom: 10px; margin-top: 20px;">Lower Body (under pants)</h3>
-                        <ul class="layers-list">
-                            ${worstCaseLayers.lower.map(l => `<li>${ECWCS_LAYERS[l].lower}</li>`).join('')}
-                        </ul>
-                    ` : ''}
-                    ${worstCaseLayers.pants.length > 0 ? `
-                        <h3 style="color: var(--text-primary); font-size: 16px; font-weight: 600; margin-bottom: 10px; margin-top: 20px;">Pants</h3>
-                        <ul class="layers-list">
-                            ${worstCaseLayers.pants.map(l => ECWCS_LAYERS[l].pants ? `<li>${ECWCS_LAYERS[l].pants}</li>` : '').join('')}
-                        </ul>
-                    ` : ''}
-                    ${worstCaseLayers.upper.length === 0 && worstCaseLayers.lower.length === 0 && worstCaseLayers.pants.length === 0 ? `
-                        <div class="no-additional">No additional layers needed - enjoy the warm weather!</div>
-                    ` : ''}
+                    ${layersBlock(coldestTemp)}
                     ${rainProtection ? `
                         <div style="margin-top: 15px; padding: 14px 18px; background: linear-gradient(180deg, var(--amber-lighter) 0%, var(--amber-light) 100%); border-radius: 8px; border-left: 4px solid var(--amber-base); color: var(--amber-darker); font-weight: 500;">
                             ⚠️ Rain protection required (see Precipitation section above)
@@ -1132,103 +1096,38 @@
                 </div>
 
                 <div class="section">
+                    <h2 class="section-title">Layer Levels by Band</h2>
+                    <p style="color: var(--text-secondary); margin-bottom: 15px; font-size: 14px;">
+                        Feels-like °C, steady walk, one sublayer per layer. Current band highlighted.
+                    </p>
+                    <div class="band-table-wrap">
+                        <table class="band-table">
+                            <thead><tr><th>Band °C</th><th>Top</th><th>Bottom</th></tr></thead>
+                            <tbody>
+                                ${BANDS.slice().reverse().map(b => `<tr class="${b === getBand(currentTemp).band ? 'on' : ''}"><td>${fmtTemp(b.lo)} to ${fmtTemp(b.hi)}</td><td>${b.top}</td><td>${b.bottom}</td></tr>`).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="section">
                     <h2 class="section-title">Layering Reference Guide</h2>
                     <p style="color: var(--text-secondary); margin-bottom: 20px; font-size: 14px;">
-                        Examples of clothing for each layer category.
+                        What each layer.sublayer means.
                     </p>
 
                     <div style="display: grid; gap: 15px;">
-                        <!-- Layer 0 -->
-                        <div style="background: linear-gradient(180deg, var(--bg-light) 0%, var(--bg-dark) 100%); padding: 18px 20px; border-radius: 10px; box-shadow: var(--shadow-medium);">
-                            <div style="font-weight: 600; color: var(--text-primary); margin-bottom: 10px; font-size: 15px;">
-                                Layer 0 - Base Layer
+                        ${LEVELS.map(l => `
+                            <div style="background: linear-gradient(180deg, var(--bg-light) 0%, var(--bg-dark) 100%); padding: 18px 20px; border-radius: 10px; box-shadow: var(--shadow-medium);">
+                                <div style="font-weight: 600; color: var(--text-primary); margin-bottom: 6px; font-size: 15px;">
+                                    Layer ${l.id} - ${l.name}
+                                </div>
+                                <div style="color: var(--text-secondary); font-size: 13px; line-height: 1.6; margin-bottom: 6px;">${l.note}</div>
+                                <div style="color: var(--text-secondary); font-size: 13px; line-height: 1.6;">
+                                    ${l.subs.map(s => `<strong>${s[0]}:</strong> ${s[1]}`).join('<br>')}
+                                </div>
                             </div>
-                            <div style="color: var(--text-secondary); font-size: 13px; line-height: 1.6;">
-                                <strong>Upper:</strong> Moisture-wicking short-sleeve base layer.<br>
-                                <strong>Lower:</strong> Moisture-wicking underwear.
-                            </div>
-                        </div>
-
-                        <!-- Layer 1 -->
-                        <div style="background: linear-gradient(180deg, var(--bg-light) 0%, var(--bg-dark) 100%); padding: 18px 20px; border-radius: 10px; box-shadow: var(--shadow-medium);">
-                            <div style="font-weight: 600; color: var(--text-primary); margin-bottom: 10px; font-size: 15px;">
-                                Layer 1 - Lightweight Thermal (Base or over top previous layer)
-                            </div>
-                            <div style="color: var(--text-secondary); font-size: 13px; line-height: 1.6;">
-                                <strong>Upper:</strong> Lightweight insulating, wicking long-sleeve shirt.<br>
-                                <strong>Lower:</strong> Lightweight insulating, wicking leggings.
-                            </div>
-                        </div>
-
-                        <!-- Layer 2 -->
-                        <div style="background: linear-gradient(180deg, var(--bg-light) 0%, var(--bg-dark) 100%); padding: 18px 20px; border-radius: 10px; box-shadow: var(--shadow-medium);">
-                            <div style="font-weight: 600; color: var(--text-primary); margin-bottom: 10px; font-size: 15px;">
-                                Layer 2 - Mid-Weight Insulation (Base or over top previous layer)
-                            </div>
-                            <div style="color: var(--text-secondary); font-size: 13px; line-height: 1.6;">
-                                <strong>Upper:</strong> Waffle knit 1/4 zip or button pullover, long-sleeve flannel shirt, thin cardigan, Patagonia R1 fleece pullover, carhartt / columbia vest, grid fleece<br>
-                                <strong>Lower:</strong> Mid-weight waffle knit leggings, thicker thermal leggings, fleece-lined pants
-                            </div>
-                        </div>
-
-                        <!-- Layer 3 -->
-                        <div style="background: linear-gradient(180deg, var(--bg-light) 0%, var(--bg-dark) 100%); padding: 18px 20px; border-radius: 10px; box-shadow: var(--shadow-medium);">
-                            <div style="font-weight: 600; color: var(--text-primary); margin-bottom: 10px; font-size: 15px;">
-                                Layer 3 - High-Loft Insulation (Base or over top previous layer)
-                            </div>
-                            <div style="color: var(--text-secondary); font-size: 13px; line-height: 1.6;">
-                                <strong>Upper:</strong> Gen 3 fleece sweater, Anian wool jacket, Patagonia R2/R3 fleece, filson wool vest, synthetic puffy vest, Primaloft jacket<br>
-                                <!-- PANTS WEIGHT NEEDS ITS OWN RECCOMENDER <strong>Lower:</strong> Heavyweight pants. 100 sweatpants volebak (At -10C to -20C Wear Layer 0 lower with Layer 3 pants.). -->
-                            </div>
-                        </div>
-
-                        <!-- Layer 4 -->
-                        <div style="background: linear-gradient(180deg, var(--bg-light) 0%, var(--bg-dark) 100%); padding: 18px 20px; border-radius: 10px; box-shadow: var(--shadow-medium);">
-                            <div style="font-weight: 600; color: var(--text-primary); margin-bottom: 10px; font-size: 15px;">
-                                Layer 4 - Wind Shell
-                            </div>
-                            <div style="color: var(--text-secondary); font-size: 13px; line-height: 1.6;">
-                                <strong>Upper:</strong> Non-waterproof windbreaker, nylon wind jacket, running shell jacket<br>
-                                <strong>Lower:</strong> Wind pants, Soft Shell pants, lightweight nylon track pants, running pants
-                            </div>
-                        </div>
-
-                        <!-- Layer 5 -->
-                        <div style="background: linear-gradient(180deg, var(--bg-light) 0%, var(--bg-dark) 100%); padding: 18px 20px; border-radius: 10px; box-shadow: var(--shadow-medium);">
-                            <div style="font-weight: 600; color: var(--text-primary); margin-bottom: 10px; font-size: 15px;">
-                                Layer 5 - Soft Shell
-                            </div>
-                            <div style="color: var(--text-secondary); font-size: 13px; line-height: 1.6;">
-                                <strong>Upper:</strong> Water-resistant soft shell jacket, Arc'teryx Gamma, Outdoor Research Ferrosi, stretchy weather-resistant jacket<br>
-                                <strong>Lower:</strong> Soft shell pants, water-resistant hiking pants, stretchy weather-resistant pants
-                            </div>
-                        </div>
-
-                        <!-- Layer 6 -->
-                        <div style="background: linear-gradient(180deg, var(--bg-light) 0%, var(--bg-dark) 100%); padding: 18px 20px; border-radius: 10px; box-shadow: var(--shadow-medium);">
-                            <div style="font-weight: 600; color: var(--text-primary); margin-bottom: 10px; font-size: 15px;">
-                                Layer 6 - Hard Shell (Waterproof)
-                            </div>
-                            <div style="color: var(--text-secondary); font-size: 13px; line-height: 1.6;">
-                                <strong>Upper:</strong> Gore-Tex jacket, waterproof rain jacket, Arc'teryx Beta, Patagonia Torrentshell, fully seam-sealed jacket<br>
-                                <strong>Lower:</strong> Waterproof rain pants, Gore-Tex pants, fully seam-sealed pants
-                            </div>
-                        </div>
-
-                        <!-- Layer 7 -->
-                        <div style="background: linear-gradient(180deg, var(--bg-light) 0%, var(--bg-dark) 100%); padding: 18px 20px; border-radius: 10px; box-shadow: var(--shadow-medium);">
-                            <div style="font-weight: 600; color: var(--text-primary); margin-bottom: 10px; font-size: 15px;">
-                                Layer 7 - Extreme Cold Protection
-                            </div>
-                            <div style="color: var(--text-secondary); font-size: 13px; line-height: 1.6;">
-                                <strong>Upper:</strong> Expedition parka, Canada Goose, heavy down jacket rated to -30°C or lower, insulated waterproof parka<br>
-                                <strong>Lower:</strong> Insulated winter pants, down pants, expedition pants rated to -30°C or lower
-                            </div>
-                        </div>
-                    </div>
-
-                    <div style="margin-top: 20px; padding: 14px 18px; background: linear-gradient(180deg, var(--blue-lighter) 0%, var(--blue-light) 100%); border-radius: 8px; border-left: 4px solid var(--blue-base); color: var(--blue-darker); font-size: 13px; line-height: 1.6;">
-                        <strong>Note:</strong> The ECWCS (Extended Cold Weather Clothing System) is designed to be modular. You don't need to own every layer - mix and match based on your wardrobe and the recommendations above. Focus on having good base layers, insulation, and weather protection.
+                        `).join('')}
                     </div>
                 </div>
 
@@ -1254,6 +1153,14 @@
          * Fetches initial weather data and sets up hourly refresh
          */
         async function init() {
+            // Pace buttons re-render from the cached forecast
+            document.getElementById('app').addEventListener('click', e => {
+                const btn = e.target.closest('.pace-btn');
+                if (!btn || !lastData) return;
+                pace = parseInt(btn.dataset.pace, 10);
+                try { localStorage.setItem('oa-pace', String(pace)); } catch (err) { /* storage unavailable */ }
+                renderApp(lastData);
+            });
             try {
                 // Fetch and display initial weather data
                 const data = await fetchWeatherData();
