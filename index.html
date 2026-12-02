@@ -679,7 +679,7 @@
         const RAIN_LIGHT_THRESHOLD = 2.5;   // mm per hour - threshold between light/heavy rain
 
         // Display configuration
-        const FORECAST_HOURS = [0, 1, 4, 6, 8]; // Hours from now to display in forecast cards
+        const FORECAST_HOURS = [0, 8]; // Hours from now to display in forecast cards
 
         // ============================================
         // V3 LAYERING SYSTEM
@@ -688,7 +688,7 @@
         // in the wardrobe project. Rules:
         //   - Band = feels-like °C (Open-Meteo apparent temperature), steady walk
         //   - One sublayer per layer (never two 2.x pieces together)
-        //   - (3.xv) = vest: add for stops, drop when brisk (about half a band)
+        //   - (3.xv) = vest, ≈ 2–3 °C warmer: add for stops, drop when brisk
         //   - Brisk: one band warmer. Long stops: one band colder
         //   - Rain or wet snow: outer becomes 6.2
         // ============================================
@@ -702,7 +702,7 @@
                 ['2.1', '~150 gsm thin merino or polyester knit; liner gloves, neck gaiter, light wool socks'],
                 ['2.2', '~200–260 gsm waffle or grid knit; thin beanie, balaclava, midweight wool socks']
             ]},
-            { id: '3', name: 'Insulation', note: 'Over 1 or 2. "v" = vest version: core only, about half a band', subs: [
+            { id: '3', name: 'Insulation', note: 'Over 1 or 2. "v" = vest version: core only, ≈ 2–3 °C warmer', subs: [
                 ['3.1', 'Light: thin fleece, thin vest, merino mesh'],
                 ['3.2', 'Mid: Gen 3 midweight fleece, wool vest, hoodie, thick toque, insulated gloves'],
                 ['3.3', 'Heavy: wool sweater, heavy cushioned wool socks']
@@ -729,7 +729,7 @@
         const BANDS = [
             { lo: 25,  hi: 30,  top: '1',                bottom: '1.1' },
             { lo: 20,  hi: 25,  top: '1',                bottom: '1.1' },
-            { lo: 15,  hi: 20,  top: '1 + 4.1',          bottom: '1.2' },
+            { lo: 15,  hi: 20,  top: '1 (3.1v) + 4.1',    bottom: '1.2' },
             { lo: 10,  hi: 15,  top: '2.1 (3.1v) + 4.1', bottom: '1.2' },
             { lo: 5,   hi: 10,  top: '2.1 (3.1v) + 4.2', bottom: '5.1' },
             { lo: 0,   hi: 5,   top: '2.1 (3.2v) + 5.2', bottom: '2.1 + 5.2' },
@@ -1050,11 +1050,11 @@
                         ${PACES.map(p => `<button type="button" class="pace-btn" data-pace="${p.id}" aria-pressed="${p.id === pace}">${p.label}</button>`).join('')}
                     </div>
                     ${layersBlock(currentTemp)}
-                    <p class="layer-note">(v) vest: add for stops, drop when brisk · Long stops: one band colder · Rain or wet snow: outer becomes 6.2</p>
+                    <p class="layer-note">(v) vest ≈ 2–3 °C warmer: add for stops, drop when brisk · Long stops: one band colder · Rain or wet snow: outer becomes 6.2</p>
                 </div>
 
                 <div class="section">
-                    <h2 class="section-title">Clothing Layers Recommendation for 8 Hours</h2>
+                    <h2 class="section-title">Clothing Layers Recommendation for the next 8 Hours</h2>
                     <p style="color: var(--text-secondary); margin-bottom: 15px; font-size: 14px;">
                         Worst-case layering if staying outside for the entire 8-hour period (coldest: <strong>${coldestTemp.toFixed(0)}°C</strong>)
                     </p>
