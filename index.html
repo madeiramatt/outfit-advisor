@@ -632,7 +632,8 @@
         .layer-note li { padding: 2px 0; }
         .band-warn { margin-top: 10px; color: var(--red-darker); font-weight: 600; font-size: 14px; }
         .band-table-wrap { overflow-x: auto; }
-        .day-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 10px; }
+        .day-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 10px; }
+        @media (max-width: 520px) { .day-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
         .day-stats div { background: linear-gradient(180deg, var(--bg-light) 0%, var(--bg-dark) 100%); border-radius: 10px; padding: 12px 14px; box-shadow: var(--shadow-small); }
         .day-stats span { display: block; font-size: 13px; color: var(--text-secondary); }
         .day-stats strong { display: block; font-size: 22px; color: var(--text-primary); white-space: nowrap; }
@@ -684,6 +685,8 @@
         const VEST_TEMP_THRESHOLD = 10;     // °C - temperature threshold for vest recommendation
         const UV_THRESHOLD = 3;             // UV index above which sun adjustment applies
         const RAIN_LIGHT_THRESHOLD = 2.5;   // mm per hour - threshold between light/heavy rain
+        const WET_SNOW_AIR_TEMP = -1;       // °C air temperature - snow above this is treated as wet
+        const DEEP_SNOW_CM = 5;             // cm in the day window - gaiters or tall boots
 
         // Display configuration
         const FORECAST_HOURS = [0]; // Hours from now to display in forecast cards (Now only)
@@ -776,7 +779,7 @@
          */
         async function fetchWeatherData() {
             // Build API URL with Brantford coordinates and required parameters
-            const url = `https://api.open-meteo.com/v1/forecast?latitude=${BRANTFORD_LAT}&longitude=${BRANTFORD_LON}&current=apparent_temperature,wind_speed_10m,precipitation&hourly=apparent_temperature,precipitation_probability,precipitation,snowfall,wind_speed_10m,uv_index,is_day,relative_humidity_2m&timezone=America%2FToronto&forecast_days=2`;
+            const url = `https://api.open-meteo.com/v1/forecast?latitude=${BRANTFORD_LAT}&longitude=${BRANTFORD_LON}&current=apparent_temperature,wind_speed_10m,precipitation&hourly=apparent_temperature,temperature_2m,precipitation_probability,precipitation,rain,showers,snowfall,wind_speed_10m,uv_index,is_day,relative_humidity_2m&timezone=America%2FToronto&forecast_days=2`;
 
             const response = await fetch(url);
             if (!response.ok) throw new Error('Weather data unavailable');
@@ -869,6 +872,28 @@
         }
 
         /**
+         * Determines snow gear from the day's snowy hours
+         * @param {Array<Object>} hours - Day-window hours with snow (cm) and airTemp (°C)
+         * @returns {Object|null} Snow recommendations or null if no snow
+         */
+        function getSnowProtection(hours) {
+            const snowy = hours.filter(h => h.snow > 0);
+            if (snowy.length === 0) return null;
+            const total = snowy.reduce((s, h) => s + h.snow, 0);
+            const wet = snowy.some(h => h.airTemp > WET_SNOW_AIR_TEMP);
+            const items = wet
+                ? ['Wet snow: outer becomes 6.2', 'Waterproof boots']
+                : ['Dry snow: 5.x softshell outer is fine', 'Hood or toque'];
+            if (total >= DEEP_SNOW_CM) items.push(`Gaiters or tall waterproof boots (${total.toFixed(0)} cm)`);
+            return {
+                intensity: wet ? 'heavy' : 'light',
+                label: wet ? 'Wet' : 'Dry',
+                total,
+                items
+            };
+        }
+
+        /**
          * Determines wind protection recommendations based on conditions
          * Considers wind speed, humidity, and temperature
          * @param {number} windSpeed - Wind speed in km/h
@@ -951,7 +976,8 @@
                         humidity: hourlyData.relative_humidity_2m[idx],
                         windSpeed: hourlyData.wind_speed_10m[idx],
                         // Combine rain and snow into total precipitation
-                        precipitation: (hourlyData.precipitation[idx] || 0) + (hourlyData.snowfall[idx] || 0),
+                        precipitation: hourlyData.precipitation[idx] || 0,   // mm, all forms
+                        snow: hourlyData.snowfall[idx] || 0,                 // cm
                         precipProb: hourlyData.precipitation_probability[idx] || 0
                     });
                 }
@@ -973,6 +999,7 @@
                     inSunTemp: withSun.sunAdjustment > 0 ? withSun.temp.toFixed(0) : null,
                     precipProb: hourData.precipProb,
                     precipMm: hourData.precipitation.toFixed(0),
+                    snowCm: hourData.snow > 0 ? hourData.snow.toFixed(1) : null,
                     windSpeed: hourData.windSpeed.toFixed(0),
                     uvIndex: hourData.uvIndex.toFixed(0)
                 };
@@ -998,20 +1025,22 @@
                 .map(({ idx }) => ({
                     apparentTemp: hourlyData.apparent_temperature[idx],
                     precip: hourlyData.precipitation[idx] || 0,   // mm, includes melted snow
+                    rain: (hourlyData.rain[idx] || 0) + (hourlyData.showers[idx] || 0),   // mm, liquid only
+                    airTemp: hourlyData.temperature_2m[idx],
                     snow: hourlyData.snowfall[idx] || 0,          // cm
                     prob: hourlyData.precipitation_probability[idx] || 0,
                     uv: hourlyData.uv_index[idx] || 0,
                     isDay: hourlyData.is_day[idx] === 1
                 }));
             if (day.length === 0) {
-                day = next8HoursData.map(h => ({ apparentTemp: h.apparentTemp, precip: h.precipitation, snow: 0, prob: h.precipProb, uv: h.uvIndex, isDay: h.isDay }));
+                day = next8HoursData.map(h => ({ apparentTemp: h.apparentTemp, precip: h.precipitation, rain: h.snow > 0 ? 0 : h.precipitation, airTemp: h.apparentTemp, snow: h.snow, prob: h.precipProb, uv: h.uvIndex, isDay: h.isDay }));
             }
             const dayHigh = Math.max(...day.map(h => h.apparentTemp));
             const dayLow = Math.min(...day.map(h => h.apparentTemp));
-            const dayPrecip = day.reduce((s, h) => s + h.precip, 0);
             const daySnow = day.reduce((s, h) => s + h.snow, 0);
             const maxPrecipProb = Math.max(...day.map(h => h.prob));
-            const maxPrecip = Math.max(...day.map(h => h.precip));
+            const dayRain = day.reduce((s, h) => s + h.rain, 0);
+            const maxRain = Math.max(...day.map(h => h.rain));
             const sameBand = getBand(dayLow).band === getBand(dayHigh).band;
 
             // Find maximum UV index during daytime hours of the day window
@@ -1019,8 +1048,11 @@
             const maxUV = dayUV.length ? Math.max(...dayUV) : 0;
             const maxSunAdjustment = maxUV > UV_THRESHOLD ? maxUV * UV_TEMP_ADJUSTMENT : 0;
 
-            // Rain gear from the day window
-            const rainProtection = getRainProtection(maxPrecip, maxPrecipProb);
+            // Rain and snow gear from the day window
+            const rainProtection = getRainProtection(maxRain, maxPrecipProb);
+            const snowProtection = getSnowProtection(day);
+            const gearList = [rainProtection && 'rain', snowProtection && 'snow'].filter(Boolean).join(' and ');
+            const gearNeeded = gearList ? gearList[0].toUpperCase() + gearList.slice(1) : '';
 
             // ===== HTML GENERATION =====
             // Build complete HTML for the weather interface
@@ -1043,6 +1075,12 @@
                                         <span class="hourly-card-label">Precip</span>
                                         <span class="hourly-card-value">${card.precipProb}% / ${card.precipMm}mm</span>
                                     </div>
+                                    ${card.snowCm ? `
+                                        <div class="hourly-card-row">
+                                            <span class="hourly-card-label">Snow</span>
+                                            <span class="hourly-card-value">${card.snowCm} cm</span>
+                                        </div>
+                                    ` : ''}
                                     <div class="hourly-card-row">
                                         <span class="hourly-card-label">Wind</span>
                                         <span class="hourly-card-value">${card.windSpeed} km/h</span>
@@ -1057,20 +1095,28 @@
                     </div>
                 </div>
                 
-                ${rainProtection ? `
+                ${rainProtection || snowProtection ? `
                     <div class="section">
-                        <h2 class="section-title">Precipitation</h2>
-                        <div class="protection-box">
-                            <div class="protection-title">
-                                <span class="intensity-badge intensity-${rainProtection.intensity}">${rainProtection.label}</span>
-                                Rain Expected · ${dayLabel}
-                            </div>
-                            <div class="protection-item">• Probability: up to ${maxPrecipProb}%</div>
-                            <div class="protection-item">• Total: ${dayPrecip.toFixed(1)} mm${daySnow > 0 ? ` (${daySnow.toFixed(1)} cm snow)` : ''}</div>
-                            <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(0,0,0,0.1);">
+                        <h2 class="section-title">Precipitation · ${dayLabel}</h2>
+                        <p style="color: var(--text-secondary); margin-bottom: 12px; font-size: 14px;">Chance: up to ${maxPrecipProb}%</p>
+                        ${rainProtection ? `
+                            <div class="protection-box">
+                                <div class="protection-title">
+                                    <span class="intensity-badge intensity-${rainProtection.intensity}">${rainProtection.label}</span>
+                                    Rain: ${dayRain.toFixed(1)} mm
+                                </div>
                                 ${rainProtection.items.map(item => `<div class="protection-item">• ${item}</div>`).join('')}
                             </div>
-                        </div>
+                        ` : ''}
+                        ${snowProtection ? `
+                            <div class="protection-box" style="margin-top: 12px;">
+                                <div class="protection-title">
+                                    <span class="intensity-badge intensity-${snowProtection.intensity}">${snowProtection.label}</span>
+                                    Snow: ${snowProtection.total.toFixed(1)} cm
+                                </div>
+                                ${snowProtection.items.map(item => `<div class="protection-item">• ${item}</div>`).join('')}
+                            </div>
+                        ` : ''}
                     </div>
                 ` : ''}
                 
@@ -1096,7 +1142,8 @@
                     <div class="day-stats">
                         <div><span>High</span><strong>${dayHigh.toFixed(0)}°C</strong></div>
                         <div><span>Low</span><strong>${dayLow.toFixed(0)}°C</strong></div>
-                        <div><span>Precip</span><strong>${dayPrecip.toFixed(1)} mm</strong><em>${maxPrecipProb}%</em></div>
+                        <div><span>Rain</span><strong>${dayRain.toFixed(1)} mm</strong></div>
+                        <div><span>Snow</span><strong>${daySnow.toFixed(1)} cm</strong></div>
                     </div>
                     <p class="band-line">Feels-like, ${dayWindow}</p>
                     ${sameBand ? `
@@ -1107,9 +1154,9 @@
                         ${layersBlock(dayLow, 'Low')}
                         ${layersBlock(dayHigh, 'High')}
                     `}
-                    ${rainProtection ? `
+                    ${gearNeeded ? `
                         <div style="margin-top: 15px; padding: 14px 18px; background: linear-gradient(180deg, var(--amber-lighter) 0%, var(--amber-light) 100%); border-radius: 8px; border-left: 4px solid var(--amber-base); color: var(--amber-darker); font-weight: 500;">
-                            ⚠️ Rain protection required (see Precipitation section above)
+                            ⚠️ ${gearNeeded} gear needed (see Precipitation above)
                         </div>
                     ` : ''}
                 </div>
