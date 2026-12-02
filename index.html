@@ -632,6 +632,12 @@
         .layer-note li { padding: 2px 0; }
         .band-warn { margin-top: 10px; color: var(--red-darker); font-weight: 600; font-size: 14px; }
         .band-table-wrap { overflow-x: auto; }
+        .day-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 10px; }
+        .day-stats div { background: linear-gradient(180deg, var(--bg-light) 0%, var(--bg-dark) 100%); border-radius: 10px; padding: 12px 14px; box-shadow: var(--shadow-small); }
+        .day-stats span { display: block; font-size: 13px; color: var(--text-secondary); }
+        .day-stats strong { display: block; font-size: 22px; color: var(--text-primary); white-space: nowrap; }
+        .day-stats em { display: block; font-style: normal; font-size: 13px; color: var(--text-secondary); }
+        .day-verdict { font-weight: 600; color: var(--text-primary); margin: 6px 0 4px; }
         .band-table { width: 100%; border-collapse: collapse; font-size: 15px; }
         .band-table th, .band-table td { text-align: left; padding: 9px 10px; border-bottom: 1px solid rgba(0,0,0,0.08); white-space: nowrap; }
         .band-table th { color: var(--text-secondary); font-weight: 600; font-size: 13px; }
@@ -680,7 +686,8 @@
         const RAIN_LIGHT_THRESHOLD = 2.5;   // mm per hour - threshold between light/heavy rain
 
         // Display configuration
-        const FORECAST_HOURS = [0, 8]; // Hours from now to display in forecast cards
+        const FORECAST_HOURS = [0]; // Hours from now to display in forecast cards (Now only)
+        const DAY_SWITCH_HOUR = 20;     // From 8 PM the day summary shows tomorrow
 
         // ============================================
         // V3 LAYERING SYSTEM
@@ -769,7 +776,7 @@
          */
         async function fetchWeatherData() {
             // Build API URL with Brantford coordinates and required parameters
-            const url = `https://api.open-meteo.com/v1/forecast?latitude=${BRANTFORD_LAT}&longitude=${BRANTFORD_LON}&current=apparent_temperature,wind_speed_10m,precipitation&hourly=apparent_temperature,precipitation_probability,precipitation,snowfall,wind_speed_10m,uv_index,is_day,relative_humidity_2m&timezone=America%2FToronto&forecast_days=1`;
+            const url = `https://api.open-meteo.com/v1/forecast?latitude=${BRANTFORD_LAT}&longitude=${BRANTFORD_LON}&current=apparent_temperature,wind_speed_10m,precipitation&hourly=apparent_temperature,precipitation_probability,precipitation,snowfall,wind_speed_10m,uv_index,is_day,relative_humidity_2m&timezone=America%2FToronto&forecast_days=2`;
 
             const response = await fetch(url);
             if (!response.ok) throw new Error('Weather data unavailable');
@@ -818,11 +825,14 @@
         }
 
         /** HTML for a band recommendation: top and bottom levels */
-        function layersBlock(apparentTemp) {
+        function layersBlock(apparentTemp, label) {
             const r = getBand(apparentTemp);
             const paceNote = PACES.find(p => p.id === pace).note;
+            const lead = label
+                ? `${label} <strong>${apparentTemp.toFixed(0)}°C</strong> · dress for <strong>${r.range}</strong>`
+                : `Feels like <strong>${apparentTemp.toFixed(0)}°C</strong> · ${paceNote} · dress for <strong>${r.range}</strong>`;
             return `
-                <p class="band-line">Feels like <strong>${apparentTemp.toFixed(0)}°C</strong> · ${paceNote} · dress for <strong>${r.range}</strong></p>
+                <p class="band-line">${lead}</p>
                 <ul class="layers-list">
                     <li><strong>Top:</strong> <span class="level-code">${r.band.top}</span></li>
                     <li><strong>Bottom:</strong> <span class="level-code">${r.band.bottom}</span></li>
@@ -974,16 +984,42 @@
             // Use current temperature for clothing recommendations
             const currentTemp = next8HoursData[0].apparentTemp;
 
-            // Coldest apparent temperature across the 8-hour window for worst-case layers
-            const coldestTemp = Math.min(...next8HoursData.map(h => h.apparentTemp));
+            // ===== DAY SUMMARY =====
+            // Waking hours left today (from now to 11 PM); from 8 PM, tomorrow 6 AM to 11 PM
+            const showTomorrow = currentHour >= DAY_SWITCH_HOUR;
+            const target = new Date(now);
+            if (showTomorrow) target.setDate(target.getDate() + 1);
+            const dayLabel = showTomorrow ? 'Tomorrow' : 'Today';
+            const dayWindow = showTomorrow ? '6 AM to 11 PM' : 'now to 11 PM';
+            let day = hourlyData.time.map((t, idx) => ({ d: new Date(t), idx }))
+                .filter(({ d }) => d.toDateString() === target.toDateString()
+                    && d.getHours() >= (showTomorrow ? WAKING_HOURS_START : Math.max(WAKING_HOURS_START, currentHour))
+                    && d.getHours() <= WAKING_HOURS_END)
+                .map(({ idx }) => ({
+                    apparentTemp: hourlyData.apparent_temperature[idx],
+                    precip: hourlyData.precipitation[idx] || 0,   // mm, includes melted snow
+                    snow: hourlyData.snowfall[idx] || 0,          // cm
+                    prob: hourlyData.precipitation_probability[idx] || 0,
+                    uv: hourlyData.uv_index[idx] || 0,
+                    isDay: hourlyData.is_day[idx] === 1
+                }));
+            if (day.length === 0) {
+                day = next8HoursData.map(h => ({ apparentTemp: h.apparentTemp, precip: h.precipitation, snow: 0, prob: h.precipProb, uv: h.uvIndex, isDay: h.isDay }));
+            }
+            const dayHigh = Math.max(...day.map(h => h.apparentTemp));
+            const dayLow = Math.min(...day.map(h => h.apparentTemp));
+            const dayPrecip = day.reduce((s, h) => s + h.precip, 0);
+            const daySnow = day.reduce((s, h) => s + h.snow, 0);
+            const maxPrecipProb = Math.max(...day.map(h => h.prob));
+            const maxPrecip = Math.max(...day.map(h => h.precip));
+            const sameBand = getBand(dayLow).band === getBand(dayHigh).band;
 
-            // Find maximum UV index during daytime hours
-            const maxUV = Math.max(...next8HoursData.filter(h => h.isDay).map(h => h.uvIndex));
+            // Find maximum UV index during daytime hours of the day window
+            const dayUV = day.filter(h => h.isDay).map(h => h.uv);
+            const maxUV = dayUV.length ? Math.max(...dayUV) : 0;
             const maxSunAdjustment = maxUV > UV_THRESHOLD ? maxUV * UV_TEMP_ADJUSTMENT : 0;
 
-            // Find maximum precipitation for rain gear recommendations
-            const maxPrecip = Math.max(...next8HoursData.map(h => h.precipitation));
-            const maxPrecipProb = Math.max(...next8HoursData.map(h => h.precipProb));
+            // Rain gear from the day window
             const rainProtection = getRainProtection(maxPrecip, maxPrecipProb);
 
             // ===== HTML GENERATION =====
@@ -1027,10 +1063,10 @@
                         <div class="protection-box">
                             <div class="protection-title">
                                 <span class="intensity-badge intensity-${rainProtection.intensity}">${rainProtection.label}</span>
-                                Rain Expected
+                                Rain Expected · ${dayLabel}
                             </div>
-                            <div class="protection-item">• Probability: ${maxPrecipProb}%</div>
-                            <div class="protection-item">• Expected: ${maxPrecip.toFixed(0)} mm/hour</div>
+                            <div class="protection-item">• Probability: up to ${maxPrecipProb}%</div>
+                            <div class="protection-item">• Total: ${dayPrecip.toFixed(1)} mm${daySnow > 0 ? ` (${daySnow.toFixed(1)} cm snow)` : ''}</div>
                             <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(0,0,0,0.1);">
                                 ${rainProtection.items.map(item => `<div class="protection-item">• ${item}</div>`).join('')}
                             </div>
@@ -1056,45 +1092,26 @@
                 </div>
 
                 <div class="section">
-                    <h2 class="section-title">Clothing Layers Recommendation for the next 8 Hours</h2>
-                    <p style="color: var(--text-secondary); margin-bottom: 15px; font-size: 14px;">
-                        Worst-case layering if staying outside for the entire 8-hour period (coldest: <strong>${coldestTemp.toFixed(0)}°C</strong>)
-                    </p>
-                    ${layersBlock(coldestTemp)}
+                    <h2 class="section-title">${dayLabel}: What to Leave With</h2>
+                    <div class="day-stats">
+                        <div><span>High</span><strong>${dayHigh.toFixed(0)}°C</strong></div>
+                        <div><span>Low</span><strong>${dayLow.toFixed(0)}°C</strong></div>
+                        <div><span>Precip</span><strong>${dayPrecip.toFixed(1)} mm</strong><em>${maxPrecipProb}%</em></div>
+                    </div>
+                    <p class="band-line">Feels-like, ${dayWindow}</p>
+                    ${sameBand ? `
+                        <p class="day-verdict">Same band all day.</p>
+                        ${layersBlock(dayLow, 'Low')}
+                    ` : `
+                        <p class="day-verdict">Weather changes: leave with the low layers, shed toward the high.</p>
+                        ${layersBlock(dayLow, 'Low')}
+                        ${layersBlock(dayHigh, 'High')}
+                    `}
                     ${rainProtection ? `
                         <div style="margin-top: 15px; padding: 14px 18px; background: linear-gradient(180deg, var(--amber-lighter) 0%, var(--amber-light) 100%); border-radius: 8px; border-left: 4px solid var(--amber-base); color: var(--amber-darker); font-weight: 500;">
                             ⚠️ Rain protection required (see Precipitation section above)
                         </div>
                     ` : ''}
-
-                    <div class="hourly-cards" style="margin-top: 20px;">
-                        ${hourlyCards.filter(card => card.hour >= 4).map(card => `
-                            <div class="hourly-card">
-                                <div class="hourly-card-title">${card.title}</div>
-                                <div class="hourly-card-temp">${card.temp}°C</div>
-                                <div class="hourly-card-content">
-                                    ${card.inSunTemp ? `
-                                        <div class="hourly-card-row">
-                                            <span class="hourly-card-label">In Sun</span>
-                                            <span class="hourly-card-value">${card.inSunTemp}°C</span>
-                                        </div>
-                                    ` : ''}
-                                    <div class="hourly-card-row">
-                                        <span class="hourly-card-label">Precip</span>
-                                        <span class="hourly-card-value">${card.precipProb}% / ${card.precipMm}mm</span>
-                                    </div>
-                                    <div class="hourly-card-row">
-                                        <span class="hourly-card-label">Wind</span>
-                                        <span class="hourly-card-value">${card.windSpeed} km/h</span>
-                                    </div>
-                                    <div class="hourly-card-row">
-                                        <span class="hourly-card-label">UV</span>
-                                        <span class="hourly-card-value">${card.uvIndex}</span>
-                                    </div>
-                                </div>
-                            </div>
-                        `).join('')}
-                    </div>
                 </div>
 
                 <div class="section">
