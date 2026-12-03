@@ -110,7 +110,7 @@
             /* Purple gradient background */
             background: linear-gradient(135deg, var(--purple-base) 0%, var(--purple-dark) 100%);
             min-height: 100vh;  /* Fill viewport height */
-            padding: 20px;
+            background: var(--bg-light);  /* Full bleed: no purple frame */
         }
 
         /* ============================================
@@ -120,14 +120,7 @@
         .container {
             max-width: 900px;
             margin: 0 auto;  /* Center horizontally */
-            background: var(--bg-dark);
-            border-radius: 16px;
-            /* Multi-layer shadow for depth */
-            box-shadow:
-                0 20px 60px rgba(0,0,0,0.15),              /* Large outer shadow */
-                0 10px 30px rgba(0,0,0,0.1),               /* Medium outer shadow */
-                0 -2px 0 0 rgba(255, 255, 255, 0.1) inset; /* Top highlight */
-            overflow: hidden;  /* Clip child elements to rounded corners */
+            background: var(--bg-light);
         }
 
         /* ============================================
@@ -137,8 +130,7 @@
         header {
             background: linear-gradient(180deg, var(--purple-light) 0%, var(--purple-base) 100%);
             color: white;
-            padding: 30px;
-            text-align: center;
+            padding: 4px 8px;
             position: relative;
             box-shadow:
                 0 4px 6px -1px rgba(0, 0, 0, 0.1),        /* Drop shadow */
@@ -157,14 +149,8 @@
         }
 
         header h1 {
-            font-size: 28px;
-            margin-bottom: 8px;
+            font-size: 16px;
             text-shadow: 0 2px 4px rgba(0,0,0,0.1);  /* Subtle text shadow for depth */
-        }
-
-        header p {
-            opacity: 0.95;
-            font-size: 14px;
         }
 
         /* ============================================
@@ -172,24 +158,15 @@
            Alternating background colors for visual separation
            ============================================ */
         .section {
-            padding: 25px 30px;
-            background: var(--bg-base);
-            border-bottom: none;
-        }
-
-        /* Odd sections get lighter background for striping effect */
-        .section:nth-child(odd) {
+            padding: 4px 8px;
             background: var(--bg-light);
-        }
-
-        .section:last-child {
-            border-bottom: none;  /* Remove border from last section */
+            border-bottom: 1px solid var(--bg-dark);
         }
 
         .section-title {
-            font-size: 20px;
+            font-size: 16px;
             font-weight: 600;
-            margin-bottom: 15px;
+            margin-bottom: 2px;
             color: var(--text-primary);
             letter-spacing: -0.02em;  /* Tight letter spacing for modern look */
         }
@@ -234,11 +211,11 @@
         /* Sun adjustment notification box */
         .sun-adjustment {
             background: linear-gradient(180deg, var(--amber-lighter) 0%, var(--amber-light) 100%);
-            padding: 12px 18px;
-            border-radius: 8px;
+            padding: 1px 6px;
+            border-radius: 6px;
             font-size: 14px;
             color: var(--amber-darker);
-            margin-top: 10px;
+            margin-top: 2px;
             box-shadow: var(--shadow-small);
             border-left: 3px solid var(--amber-base);  /* Accent border */
         }
@@ -421,14 +398,14 @@
            ============================================ */
         .layers-list {
             list-style: none;  /* Remove default bullets */
-            margin-top: 15px;
+            margin-top: 0;
         }
 
         .layers-list li {
-            padding: 14px 18px;
+            padding: 1px 6px;
             background: linear-gradient(180deg, var(--blue-lighter) 0%, var(--blue-light) 100%);
-            margin-bottom: 8px;
-            border-radius: 8px;
+            margin-bottom: 2px;
+            border-radius: 6px;
             border-left: 4px solid var(--blue-base);  /* Blue accent stripe */
             color: var(--blue-darker);
             font-weight: 500;
@@ -447,12 +424,6 @@
             right: 0;
             height: 1px;
             background: linear-gradient(90deg, transparent, rgba(255,255,255,0.6), transparent);
-        }
-
-        /* Slide effect on hover */
-        .layers-list li:hover {
-            box-shadow: var(--shadow-medium);
-            transform: translateX(4px);  /* Slide right */
         }
 
         /* Message for when no additional layers are needed */
@@ -487,10 +458,10 @@
         .protection-box {
             background: linear-gradient(180deg, var(--red-lighter) 0%, var(--red-light) 100%);
             border: none;
-            border-radius: 10px;
-            padding: 18px 20px;
-            margin-top: 15px;
-            box-shadow: var(--shadow-medium);
+            border-radius: 6px;
+            padding: 1px 6px;
+            margin-top: 2px;
+            box-shadow: var(--shadow-small);
             border-left: 4px solid var(--red-base);  /* Red accent for rain */
             position: relative;
             overflow: hidden;
@@ -516,7 +487,7 @@
         .protection-title {
             font-weight: 600;
             color: var(--red-darker);
-            margin-bottom: 12px;
+            margin-bottom: 2px;
             font-size: 15px;
         }
 
@@ -526,9 +497,8 @@
         }
 
         .protection-item {
-            padding: 6px 0;
+            padding: 0;
             color: var(--red-dark);
-            padding-left: 4px;
         }
 
         /* Wind variant item color */
@@ -542,13 +512,13 @@
            ============================================ */
         .intensity-badge {
             display: inline-block;
-            padding: 5px 12px;
-            border-radius: 6px;
+            padding: 0 4px;
+            border-radius: 4px;
             font-size: 10px;
             font-weight: 700;
             text-transform: uppercase;
             letter-spacing: 0.8px;
-            margin-right: 8px;
+            margin-right: 4px;
             box-shadow: var(--shadow-small);
             position: relative;
             overflow: hidden;
@@ -589,7 +559,7 @@
            ============================================ */
         .last-updated {
             text-align: center;
-            padding: 20px;
+            padding: 2px 8px;
             color: var(--text-muted);
             font-size: 12px;
             font-weight: 500;
@@ -599,7 +569,7 @@
         /* Loading state shown while fetching data */
         .loading {
             text-align: center;
-            padding: 40px;
+            padding: 4px 8px;
             color: var(--text-muted);
             font-size: 14px;
         }
@@ -609,8 +579,8 @@
             background: linear-gradient(180deg, var(--red-lighter) 0%, var(--red-light) 100%);
             border: none;
             border-radius: 10px;
-            padding: 20px 25px;
-            margin: 20px 30px;
+            padding: 4px 8px;
+            margin: 0;
             color: var(--red-darker);
             box-shadow: var(--shadow-medium);
             border-left: 4px solid var(--red-base);  /* Red accent stripe */
@@ -618,31 +588,39 @@
         /* ============================================
            V3: PACE SELECTOR, BAND LINE, BAND TABLE
            ============================================ */
-        .pace { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 16px; }
-        .pace-btn {
-            font: inherit; font-size: 14px; font-weight: 600;
-            min-height: 44px; padding: 0 16px; border-radius: 8px; cursor: pointer;
-            border: 1.5px solid var(--blue-base); background: transparent; color: var(--text-primary);
-        }
-        .pace-btn[aria-pressed="true"] { background: var(--blue-base); color: #fff; }
-        .pace-btn:focus-visible { outline: 3px solid var(--blue-base); outline-offset: 2px; }
-        .band-line { color: var(--text-secondary); font-size: 14px; margin-bottom: 4px; }
+        .band-line { color: var(--text-secondary); font-size: 14px; margin-bottom: 0; }
         .level-code { font-size: 18px; font-weight: 700; letter-spacing: 0.01em; }
-        .layer-note { list-style: none; color: var(--text-secondary); font-size: 14px; margin-top: 12px; line-height: 1.6; }
-        .layer-note li { padding: 2px 0; }
-        .band-warn { margin-top: 10px; color: var(--red-darker); font-weight: 600; font-size: 14px; }
+        .layer-note { list-style: none; color: var(--text-secondary); font-size: 14px; line-height: 1.35; }
+        .layer-note li { padding: 0; }
+        .band-warn { margin-top: 2px; color: var(--red-darker); font-weight: 600; font-size: 14px; }
         .band-table-wrap { overflow-x: auto; }
-        .day-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 10px; }
-        @media (max-width: 520px) { .day-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-        .day-stats div { background: linear-gradient(180deg, var(--bg-light) 0%, var(--bg-dark) 100%); border-radius: 10px; padding: 12px 14px; box-shadow: var(--shadow-small); }
-        .day-stats span { display: block; font-size: 13px; color: var(--text-secondary); }
-        .day-stats strong { display: block; font-size: 22px; color: var(--text-primary); white-space: nowrap; }
+        .day-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin-bottom: 2px; }
+        .day-stats div { background: var(--bg-base); border-radius: 6px; padding: 1px 6px; }
+        .day-stats span { display: block; font-size: 12px; color: var(--text-secondary); }
+        .day-stats strong { display: block; font-size: 18px; color: var(--text-primary); white-space: nowrap; }
         .day-stats em { display: block; font-style: normal; font-size: 13px; color: var(--text-secondary); }
-        .day-verdict { font-weight: 600; color: var(--text-primary); margin: 6px 0 4px; }
+        .day-verdict { font-weight: 600; color: var(--text-primary); margin: 0; }
         .band-table { width: 100%; border-collapse: collapse; font-size: 15px; }
-        .band-table th, .band-table td { text-align: left; padding: 9px 10px; border-bottom: 1px solid rgba(0,0,0,0.08); white-space: nowrap; }
+        .band-table th, .band-table td { text-align: left; padding: 2px 6px 2px 0; border-bottom: 1px solid rgba(0,0,0,0.08); white-space: nowrap; }
         .band-table th { color: var(--text-secondary); font-weight: 600; font-size: 13px; }
         .band-table tr.on td { background: var(--blue-light); color: var(--blue-darker); font-weight: 700; }
+        /* Wear Now conditions line */
+        .now { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 10px; align-items: center; }
+        .now-temp strong { display: block; font-size: 44px; line-height: 1; color: var(--text-primary); white-space: nowrap; }
+        .now-temp span { display: block; font-size: 13px; color: var(--text-secondary); }
+        .now-day b { display: block; font-size: 12px; color: var(--text-secondary); }
+        .now .day-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; }
+        @media (min-width: 600px) { .now .day-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+        /* Why to add or take off a layer */
+        .tweaks h3 { font-size: 14px; color: var(--text-primary); margin-top: 2px; }
+        .tweaks ul { list-style: none; font-size: 14px; line-height: 1.35; color: var(--text-secondary); }
+        .tweaks li b { color: var(--text-primary); }
+        /* Collapsed reference panels */
+        details.section > summary { cursor: pointer; margin-bottom: 0; }
+        details.section[open] > summary { margin-bottom: 2px; }
+        .guide { display: grid; gap: 2px; }
+        .guide div { background: var(--bg-base); border-radius: 6px; padding: 1px 6px; color: var(--text-secondary); font-size: 13px; line-height: 1.4; }
+        .guide b { display: block; color: var(--text-primary); font-size: 15px; }
     </style>
 </head>
 <body>
@@ -651,7 +629,6 @@
         <!-- Header section with application title and tagline -->
         <header>
             <h1>Brantford Weather Outfit Advisor</h1>
-            <p>Learn to layer properly for today's conditions</p>
         </header>
 
         <!-- Application content area - dynamically populated with weather data -->
@@ -702,6 +679,8 @@
         //   - (3.xv) = vest, ≈ 2–3 °C warmer: add for stops. Brisk: vest instead of jacket
         //   - Slow or stopped below −10: + 7 belay jacket over everything
         //   - Brisk: one band warmer. Long stops: one band colder
+        //   - No pace setting: the page shows steady walk and says in words
+        //     when and why to add or take off a layer (tweaksBlock)
         //   - Rain or wet snow: outer becomes 6.2
         // ============================================
         const LEVELS = [
@@ -753,19 +732,8 @@
             { lo: -30, hi: -25, top: '2.2 + 3.3 + 7',    bottom: '2.2 + 7' }
         ];
 
-        // Pace shifts the band: brisk dresses one band warmer, stops one band colder
-        const PACES = [
-            { id: -1, label: 'Stroll or stops', note: 'Stroll or stops: one band colder' },
-            { id: 0,  label: 'Steady walk',     note: 'Steady walk' },
-            { id: 1,  label: 'Brisk or hills',  note: 'Brisk: one band warmer' }
-        ];
+        // One band = 5 °C: brisk dresses one band warmer, long stops one band colder
         const BAND_STEP = 5;
-        let pace = 0;
-        let lastData = null;
-        try {
-            const saved = parseInt(localStorage.getItem('oa-pace'), 10);
-            if ([-1, 0, 1].includes(saved)) pace = saved;
-        } catch (e) { /* storage unavailable */ }
 
                 // ============================================
         // WEATHER DATA FUNCTIONS
@@ -809,12 +777,13 @@
         }
 
         /**
-         * Finds the feels-like band for a temperature, after the pace shift
+         * Finds the feels-like band for a temperature
          * @param {number} apparentTemp - Apparent temperature in °C
+         * @param {number} shift - °C added before the lookup (±BAND_STEP = next band)
          * @returns {Object} band, the temperature used, and any out-of-range warning
          */
-        function getBand(apparentTemp) {
-            const t = apparentTemp + BAND_STEP * pace;
+        function getBand(apparentTemp, shift = 0) {
+            const t = apparentTemp + shift;
             let band = BANDS.find(b => t > b.lo && t <= b.hi);
             let warn = '';
             if (!band && t > BANDS[0].hi) {
@@ -830,10 +799,9 @@
         /** HTML for a band recommendation: top and bottom levels */
         function layersBlock(apparentTemp, label) {
             const r = getBand(apparentTemp);
-            const paceNote = PACES.find(p => p.id === pace).note;
             const lead = label
                 ? `${label} <strong>${apparentTemp.toFixed(0)}°C</strong> · dress for <strong>${r.range}</strong>`
-                : `Feels like <strong>${apparentTemp.toFixed(0)}°C</strong> · ${paceNote} · dress for <strong>${r.range}</strong>`;
+                : `Steady walk · dress for <strong>${r.range}</strong>`;
             return `
                 <p class="band-line">${lead}</p>
                 <ul class="layers-list">
@@ -842,6 +810,46 @@
                 </ul>
                 ${r.warn ? `<div class="band-warn">${r.warn}</div>` : ''}
             `;
+        }
+
+        /**
+         * Plain-language reasons to add or take off a layer, from the band rules
+         * @param {number} t - Feels-like °C now
+         * @param {Object} c - wind (km/h), sunNow and sunMax (°C the sun adds now / at most today)
+         * @returns {string} HTML
+         */
+        function tweaksBlock(t, c) {
+            const cur = getBand(t).band;
+            const cold = getBand(t, -BAND_STEP).band;
+            const warm = getBand(t, BAND_STEP).band;
+            const vest = (cur.top.match(/\((3\.\d)v\)/) || [])[1];
+            const lv = b => `top ${b.top}, bottom ${b.bottom}`;
+            const same = b => b.top === cur.top && b.bottom === cur.bottom;
+            const stopWhy = 'standing still makes far less heat than walking';
+            const add = [];
+            const off = [];
+
+            if (t <= -10 && !/(^|\+ )7\b/.test(cur.top)) add.push(['Short stop', 'put the 7 belay jacket on over everything', stopWhy]);
+            else if (vest) add.push(['Short stop', `add the ${vest} vest, about 2–3 °C warmer`, stopWhy]);
+            if (!same(cold)) add.push(['Long stop or slow stroll', `dress one band colder: ${lv(cold)}`, stopWhy]);
+            else if (t < 0) add.push(['Stopping', 'keep stops short', `${stopWhy}, and there is no warmer kit left in the system`]);
+            if (t < 20) add.push(['Wind picks up', 'close zips, hood or toque on', `feels-like already counts ${c.wind} km/h; more wind blows the warm air out of your layers`]);
+            if (t < 20 && c.sunNow > 0) add.push(['Shade or cloud', 'close zips', `the sun is adding about +${c.sunNow} °C right now`]);
+            if (t > -10) add.push(['Rain or wet snow', 'outer becomes 6.2', 'wet fabric pulls heat out fast']);
+
+            off.push(['Brisk or hills', !same(warm) ? `dress one band warmer: ${lv(warm)}` : 'open zips',
+                'you make more heat, and sweat chills you once you stop']);
+            if (c.sunMax > 0) off.push(['In the sun', vest ? 'open zips or take the vest off' : 'open zips', `the sun adds up to +${c.sunMax} °C`]);
+            off.push(['Starting to sweat', 'open zips first, then take a layer off', 'damp layers stop keeping you warm']);
+
+            const li = ([when, act, why]) => `<li><b>${when}:</b> ${act}. Why: ${why}.</li>`;
+            return `
+                <div class="tweaks">
+                    <h3>Add a layer</h3>
+                    <ul>${add.map(li).join('')}</ul>
+                    <h3>Take one off</h3>
+                    <ul>${off.map(li).join('')}</ul>
+                </div>`;
         }
 
         /**
@@ -950,7 +958,6 @@
          * @param {Object} data - Weather data from Open-Meteo API
          */
         function renderApp(data) {
-            lastData = data;
             const now = new Date();
             const currentHour = now.getHours();
 
@@ -1051,121 +1058,65 @@
             // Rain and snow gear from the day window
             const rainProtection = getRainProtection(maxRain, maxPrecipProb);
             const snowProtection = getSnowProtection(day);
-            const gearList = [rainProtection && 'rain', snowProtection && 'snow'].filter(Boolean).join(' and ');
-            const gearNeeded = gearList ? gearList[0].toUpperCase() + gearList.slice(1) : '';
 
             // ===== HTML GENERATION =====
-            // Build complete HTML for the weather interface
+            // Answer first: Wear Now, then Today, then collapsed reference panels
+            // Keep open panels open across the hourly refresh
+            const openPanels = new Set([...document.querySelectorAll('#app details[open]')].map(d => d.id));
+            const panel = id => openPanels.has(id) ? ' open' : '';
+            const nowCard = hourlyCards[0];
+            const sunNow = getApparentTempWithSun(next8HoursData[0].apparentTemp, next8HoursData[0].uvIndex, next8HoursData[0].isDay).sunAdjustment;
+            const sun = { now: Math.round(sunNow), max: Math.round(Math.max(sunNow, maxSunAdjustment)) };
+            const gearBox = (p, what) => `
+                <div class="protection-box">
+                    <div class="protection-title">
+                        <span class="intensity-badge intensity-${p.intensity}">${p.label}</span>
+                        ${what}
+                    </div>
+                    ${p.items.map(item => `<div class="protection-item">• ${item}</div>`).join('')}
+                </div>`;
+
             let html = `
                 <div class="section">
-                    <h2 class="section-title">Hourly Conditions</h2>
-                    <div class="hourly-cards">
-                        ${hourlyCards.filter(card => card.hour <= 1).map(card => `
-                            <div class="hourly-card">
-                                <div class="hourly-card-title">${card.title}</div>
-                                <div class="hourly-card-temp">${card.temp}°C</div>
-                                <div class="hourly-card-content">
-                                    ${card.inSunTemp ? `
-                                        <div class="hourly-card-row">
-                                            <span class="hourly-card-label">In Sun</span>
-                                            <span class="hourly-card-value">${card.inSunTemp}°C</span>
-                                        </div>
-                                    ` : ''}
-                                    <div class="hourly-card-row">
-                                        <span class="hourly-card-label">Precip</span>
-                                        <span class="hourly-card-value">${card.precipProb}% / ${card.precipMm}mm</span>
-                                    </div>
-                                    ${card.snowCm ? `
-                                        <div class="hourly-card-row">
-                                            <span class="hourly-card-label">Snow</span>
-                                            <span class="hourly-card-value">${card.snowCm} cm</span>
-                                        </div>
-                                    ` : ''}
-                                    <div class="hourly-card-row">
-                                        <span class="hourly-card-label">Wind</span>
-                                        <span class="hourly-card-value">${card.windSpeed} km/h</span>
-                                    </div>
-                                    <div class="hourly-card-row">
-                                        <span class="hourly-card-label">UV</span>
-                                        <span class="hourly-card-value">${card.uvIndex}</span>
-                                    </div>
-                                </div>
+                    <h2 class="section-title">Wear Now</h2>
+                    <div class="now">
+                        <div class="now-temp">
+                            <strong>${nowCard.temp}°C</strong>
+                            <span>feels like now</span>
+                        </div>
+                        <div class="now-day">
+                            <b>${dayLabel}</b>
+                            <div class="day-stats">
+                                <div><span>High</span><strong>${dayHigh.toFixed(0)}°C</strong></div>
+                                <div><span>Low</span><strong>${dayLow.toFixed(0)}°C</strong></div>
+                                <div><span>Rain</span><strong>${dayRain.toFixed(1)} mm</strong></div>
+                                <div><span>Snow</span><strong>${daySnow.toFixed(1)} cm</strong></div>
                             </div>
-                        `).join('')}
-                    </div>
-                </div>
-                
-                ${rainProtection || snowProtection ? `
-                    <div class="section">
-                        <h2 class="section-title">Precipitation · ${dayLabel}</h2>
-                        <p style="color: var(--text-secondary); margin-bottom: 12px; font-size: 14px;">Chance: up to ${maxPrecipProb}%</p>
-                        ${rainProtection ? `
-                            <div class="protection-box">
-                                <div class="protection-title">
-                                    <span class="intensity-badge intensity-${rainProtection.intensity}">${rainProtection.label}</span>
-                                    Rain: ${dayRain.toFixed(1)} mm
-                                </div>
-                                ${rainProtection.items.map(item => `<div class="protection-item">• ${item}</div>`).join('')}
-                            </div>
-                        ` : ''}
-                        ${snowProtection ? `
-                            <div class="protection-box" style="margin-top: 12px;">
-                                <div class="protection-title">
-                                    <span class="intensity-badge intensity-${snowProtection.intensity}">${snowProtection.label}</span>
-                                    Snow: ${snowProtection.total.toFixed(1)} cm
-                                </div>
-                                ${snowProtection.items.map(item => `<div class="protection-item">• ${item}</div>`).join('')}
-                            </div>
-                        ` : ''}
-                    </div>
-                ` : ''}
-                
-                ${maxSunAdjustment > 0 ? `
-                    <div class="section">
-                        <div class="sun-adjustment">
-                            ☀️ In sun: up to +${maxSunAdjustment.toFixed(0)}°C warmer
                         </div>
                     </div>
-                ` : ''}
-
-                <div class="section">
-                    <h2 class="section-title">Current Temperature Layers</h2>
-                    <div class="pace" role="group" aria-label="Pace">
-                        ${PACES.map(p => `<button type="button" class="pace-btn" data-pace="${p.id}" aria-pressed="${p.id === pace}">${p.label}</button>`).join('')}
-                    </div>
+                    <p class="band-line">Now: wind ${nowCard.windSpeed} km/h · precip ${nowCard.precipProb}% / ${nowCard.precipMm} mm${nowCard.snowCm ? ` · snow ${nowCard.snowCm} cm` : ''} · UV ${nowCard.uvIndex}${nowCard.inSunTemp ? ` · ${nowCard.inSunTemp}°C in sun` : ''}</p>
                     ${layersBlock(currentTemp)}
-                    <ul class="layer-note"><li>(v) vest: ≈ 2–3 °C warmer, add for stops</li><li>Brisk: vest instead of jacket</li><li>Slow or stopped below −10: + 7 belay jacket over everything</li><li>Rain: outer becomes 6.2</li></ul>
+                    ${tweaksBlock(currentTemp, { wind: nowCard.windSpeed, sunNow: sun.now, sunMax: sun.max })}
                 </div>
 
                 <div class="section">
-                    <h2 class="section-title">${dayLabel}: What to Leave With</h2>
-                    <div class="day-stats">
-                        <div><span>High</span><strong>${dayHigh.toFixed(0)}°C</strong></div>
-                        <div><span>Low</span><strong>${dayLow.toFixed(0)}°C</strong></div>
-                        <div><span>Rain</span><strong>${dayRain.toFixed(1)} mm</strong></div>
-                        <div><span>Snow</span><strong>${daySnow.toFixed(1)} cm</strong></div>
-                    </div>
-                    <p class="band-line">Feels-like, ${dayWindow}</p>
+                    <h2 class="section-title">${dayLabel}: Leave With</h2>
+                    <p class="band-line">Feels-like, ${dayWindow}${rainProtection || snowProtection ? ` · precip up to ${maxPrecipProb}%` : ''}</p>
                     ${sameBand ? `
                         <p class="day-verdict">Same band all day.</p>
                         ${layersBlock(dayLow, 'Low')}
                     ` : `
-                        <p class="day-verdict">Weather changes: leave with the low layers, shed toward the high.</p>
+                        <p class="day-verdict">Leave with the low layers, shed toward the high.</p>
                         ${layersBlock(dayLow, 'Low')}
                         ${layersBlock(dayHigh, 'High')}
                     `}
-                    ${gearNeeded ? `
-                        <div style="margin-top: 15px; padding: 14px 18px; background: linear-gradient(180deg, var(--amber-lighter) 0%, var(--amber-light) 100%); border-radius: 8px; border-left: 4px solid var(--amber-base); color: var(--amber-darker); font-weight: 500;">
-                            ⚠️ ${gearNeeded} gear needed (see Precipitation above)
-                        </div>
-                    ` : ''}
+                    ${rainProtection ? gearBox(rainProtection, 'Rain gear') : ''}
+                    ${snowProtection ? gearBox(snowProtection, 'Snow gear') : ''}
                 </div>
 
-                <div class="section">
-                    <h2 class="section-title">Layer Levels by Band</h2>
-                    <p style="color: var(--text-secondary); margin-bottom: 15px; font-size: 14px;">
-                        Feels-like °C, steady walk, one sublayer per layer. Current band highlighted.
-                    </p>
+                <details class="section" id="bands"${panel('bands')}>
+                    <summary class="section-title">Band Table</summary>
+                    <p class="band-line">Feels-like °C, steady walk, one sublayer per layer. Current band highlighted.</p>
                     <div class="band-table-wrap">
                         <table class="band-table">
                             <thead><tr><th>Band °C</th><th>Top</th><th>Bottom</th></tr></thead>
@@ -1174,29 +1125,14 @@
                             </tbody>
                         </table>
                     </div>
-                    <ul class="layer-note"><li>(v) vest: ≈ 2–3 °C warmer, add for stops</li><li>Brisk: vest instead of jacket</li><li>Slow or stopped below −10: + 7 belay jacket over everything</li><li>Rain: outer becomes 6.2</li></ul>
-                </div>
+                </details>
 
-                <div class="section">
-                    <h2 class="section-title">Layering Reference Guide</h2>
-                    <p style="color: var(--text-secondary); margin-bottom: 20px; font-size: 14px;">
-                        What each layer.sublayer means.
-                    </p>
-
-                    <div style="display: grid; gap: 15px;">
-                        ${LEVELS.map(l => `
-                            <div style="background: linear-gradient(180deg, var(--bg-light) 0%, var(--bg-dark) 100%); padding: 18px 20px; border-radius: 10px; box-shadow: var(--shadow-medium);">
-                                <div style="font-weight: 600; color: var(--text-primary); margin-bottom: 6px; font-size: 15px;">
-                                    Layer ${l.id} - ${l.name}
-                                </div>
-                                <div style="color: var(--text-secondary); font-size: 13px; line-height: 1.6; margin-bottom: 6px;">${l.note}</div>
-                                <div style="color: var(--text-secondary); font-size: 13px; line-height: 1.6;">
-                                    ${l.subs.map(s => `<strong>${s[0]}:</strong> ${s[1]}`).join('<br>')}
-                                </div>
-                            </div>
-                        `).join('')}
+                <details class="section" id="guide"${panel('guide')}>
+                    <summary class="section-title">Layer Guide</summary>
+                    <div class="guide">
+                        ${LEVELS.map(l => `<div><b>Layer ${l.id} - ${l.name}</b>${l.note}<br>${l.subs.map(s => `<strong>${s[0]}:</strong> ${s[1]}`).join('<br>')}</div>`).join('')}
                     </div>
-                </div>
+                </details>
 
                 <div class="last-updated">
                     Last updated: ${now.toLocaleTimeString('en-CA', { hour: '2-digit', minute: '2-digit' })}
@@ -1217,14 +1153,6 @@
          * Fetches initial weather data and sets up hourly refresh
          */
         async function init() {
-            // Pace buttons re-render from the cached forecast
-            document.getElementById('app').addEventListener('click', e => {
-                const btn = e.target.closest('.pace-btn');
-                if (!btn || !lastData) return;
-                pace = parseInt(btn.dataset.pace, 10);
-                try { localStorage.setItem('oa-pace', String(pace)); } catch (err) { /* storage unavailable */ }
-                renderApp(lastData);
-            });
             try {
                 // Fetch and display initial weather data
                 const data = await fetchWeatherData();
